@@ -1,6 +1,18 @@
 # CertChain PQ prototype
 
-This folder now contains a small Python backend for the certificate website. It stores certificates in SQLite, signs issuance records with ML-DSA-65, links records in a local hash ledger, and verifies both the signature and the ledger entry.
+CertChain has a static GitHub Pages mode and an optional local Python backend.
+
+## GitHub Pages
+
+Use `index.html` as the site's homepage. Put the contents of this folder at the root of a GitHub repository, push them, then enable GitHub Pages for that repository in its Settings. GitHub Pages cannot run `app.py`, so the site switches to browser-only demo mode automatically.
+
+In browser-only mode, new records are saved in that browser's local storage. A generated QR link includes the record data so it can be opened on another device. The page checks a SHA-256 demo digest, which detects accidental edits but does not prove who issued the certificate. Do not put real student information into GitHub Pages demo records; anyone with the QR link can read the included details.
+
+The QR image is generated in the browser using the qrcode JavaScript package from jsDelivr. If that script cannot load, the verification link still works.
+
+## Optional local backend
+
+The Python backend stores records in SQLite, signs issuance data with ML-DSA-65, links records in a local hash ledger, and verifies both the signature and the ledger path.
 
 ## Run locally
 

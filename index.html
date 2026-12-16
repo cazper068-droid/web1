@@ -18,6 +18,7 @@
       --green: #b95108;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html { scroll-behavior: smooth; }
     body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     a { color: inherit; }
@@ -66,6 +67,13 @@
     label { display: block; margin-bottom: 6px; font-size: .9rem; font-weight: 700; }
     input { width: 100%; margin-bottom: 15px; padding: 11px 12px; border: 1px solid #cbd9cf; border-radius: 7px; background: #fff; color: var(--ink); font: inherit; }
     input:focus { outline: 2px solid #85c4a4; outline-offset: 1px; }
+    .scan-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 13px; }
+    .scan-button { display: inline-block; padding: 9px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+    .scan-button:hover { border-color: var(--blue); background: var(--pale); }
+    #phone-camera-input { display: none; }
+    .scanner-status { min-height: 1.5em; margin: 0 0 12px; color: var(--muted); font-size: .84rem; }
+    .camera-view { overflow: hidden; margin: 0 0 15px; border-radius: 10px; background: #171513; }
+    .camera-view video { display: block; width: 100%; max-height: 340px; object-fit: cover; }
     .hint { margin: 0 0 14px; color: var(--muted); font-size: .82rem; }
     .result { display: none; margin-top: 18px; padding: 17px; border: 1px solid #efc08e; border-radius: 9px; background: #fff8f0; }
     .result.invalid { border-color: #e6b18f; background: #fff4eb; }
@@ -169,6 +177,14 @@
           <p>Enter one of the sample IDs to preview the proposed verification experience.</p>
         </div>
         <div class="verify-card">
+          <div class="scan-tools">
+            <button class="scan-button" id="start-camera" type="button">Scan with camera</button>
+            <button class="scan-button" id="phone-camera-button" type="button">Use phone camera</button>
+            <button class="scan-button" id="stop-camera" type="button" hidden>Stop camera</button>
+          </div>
+          <input id="phone-camera-input" type="file" accept="image/*" capture="environment" aria-label="Take a photo of a certificate QR code">
+          <p class="scanner-status" id="scanner-status" role="status" aria-live="polite">Allow camera access to scan a QR code, or enter the certificate ID below.</p>
+          <div class="camera-view" id="camera-view" hidden><video id="camera-video" autoplay muted playsinline></video></div>
           <form id="verify-form">
             <label for="certificate-id">Certificate ID</label>
             <input id="certificate-id" name="certificate-id" placeholder="For example, CC-2025-001" autocomplete="off" required>
@@ -212,10 +228,18 @@
       'CC-2025-001': { student: 'Alex Morgan', qualification: 'Bachelor of Computer Science', issuer: 'Northstar University', issued: '15 May 2025' },
       'CC-2025-002': { student: 'Sam Taylor', qualification: 'Bachelor of Information Technology', issuer: 'Northstar University', issued: '22 May 2025' }
     };
-    document.getElementById('verify-form').addEventListener('submit', function (event) {
-      event.preventDefault();
-      const id = document.getElementById('certificate-id').value.trim().toUpperCase();
-      const result = document.getElementById('verify-result');
+    const certificateIdInput = document.getElementById('certificate-id');
+    const verifyResult = document.getElementById('verify-result');
+    const scannerStatus = document.getElementById('scanner-status');
+    const cameraVideo = document.getElementById('camera-video');
+    let cameraStream = null;
+    let scanTimer = null;
+    let qrDetector = null;
+
+    function verifyCertificate(id) {
+      id = id.trim().toUpperCase();
+      certificateIdInput.value = id;
+      const result = verifyResult;
       const certificate = demoCertificates[id];
       result.classList.toggle('invalid', !certificate);
       result.style.display = 'block';
@@ -224,6 +248,98 @@
       } else {
         result.innerHTML = '<h3>No sample record found</h3><p>Check the ID and try again. This demo recognizes CC-2025-001 and CC-2025-002.</p><small>This lookup is illustrative and does not perform cryptographic verification.</small>';
       }
+      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function extractCertificateId(value) {
+      const text = String(value || '').trim();
+      const match = text.match(/CC-\d{4}-\d{3}/i);
+      return match ? match[0].toUpperCase() : text;
+    }
+
+    function stopCamera(message) {
+      if (scanTimer) clearTimeout(scanTimer);
+      scanTimer = null;
+      if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+      cameraVideo.srcObject = null;
+      document.getElementById('camera-view').hidden = true;
+      document.getElementById('stop-camera').hidden = true;
+      if (message) scannerStatus.textContent = message;
+    }
+    window.addEventListener('pagehide', () => stopCamera());
+
+    async function scanCameraFrame() {
+      if (!cameraStream || !qrDetector) return;
+      try {
+        const codes = await qrDetector.detect(cameraVideo);
+        if (codes.length) {
+          const id = extractCertificateId(codes[0].rawValue);
+          stopCamera('QR code scanned. Showing the certificate lookup result.');
+          verifyCertificate(id);
+          return;
+        }
+      } catch (error) {
+        stopCamera('Could not read a QR code from the camera. Try again or enter the ID manually.');
+        return;
+      }
+      if (cameraStream) scanTimer = setTimeout(scanCameraFrame, 250);
+    }
+
+    document.getElementById('verify-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      verifyCertificate(certificateIdInput.value);
+    });
+
+    document.getElementById('start-camera').addEventListener('click', async function () {
+      if (!('BarcodeDetector' in window)) {
+        scannerStatus.textContent = 'QR scanning is not supported by this browser. Use a QR-enabled browser or enter the certificate ID manually.';
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        scannerStatus.textContent = 'Camera access is unavailable here. Open this page on HTTPS or localhost, or use the phone camera option.';
+        return;
+      }
+      try {
+        qrDetector = new BarcodeDetector({ formats: ['qr_code'] });
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        cameraVideo.srcObject = cameraStream;
+        document.getElementById('camera-view').hidden = false;
+        document.getElementById('stop-camera').hidden = false;
+        scannerStatus.textContent = 'Point the camera at a certificate QR code.';
+        await cameraVideo.play();
+        scanCameraFrame();
+      } catch (error) {
+        stopCamera('Camera could not be started. Check camera permission, or enter the certificate ID manually.');
+      }
+    });
+
+    document.getElementById('stop-camera').addEventListener('click', () => stopCamera('Camera stopped. Enter an ID or start scanning again.'));
+    document.getElementById('phone-camera-button').addEventListener('click', () => document.getElementById('phone-camera-input').click());
+
+    document.getElementById('phone-camera-input').addEventListener('change', async function () {
+      const photo = this.files && this.files[0];
+      if (!photo) return;
+      if (!('BarcodeDetector' in window) || !window.createImageBitmap) {
+        scannerStatus.textContent = 'This browser cannot read a QR code from the photo. Try Scan with camera or enter the ID manually.';
+        this.value = '';
+        return;
+      }
+      try {
+        qrDetector = new BarcodeDetector({ formats: ['qr_code'] });
+        const bitmap = await createImageBitmap(photo);
+        const codes = await qrDetector.detect(bitmap);
+        bitmap.close();
+        if (codes.length) {
+          scannerStatus.textContent = 'QR code scanned from the photo.';
+          verifyCertificate(extractCertificateId(codes[0].rawValue));
+        } else {
+          scannerStatus.textContent = 'No QR code was found in that photo. Try again with the code centered and in focus.';
+        }
+      } catch (error) {
+        scannerStatus.textContent = 'Could not read that photo. Try again or enter the certificate ID manually.';
+      }
+      this.value = '';
     });
   </script>
 </body>

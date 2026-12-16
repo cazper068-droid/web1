@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CertChain PQ is a project prototype concept for long-term academic certificate verification.">
+  <title>CertChain PQ — Academic credentials, verifiable</title>
+  <style>
+    :root {
+      --ink: #171513;
+      --muted: #68615b;
+      --blue: #e87518;
+      --blue-dark: #b95108;
+      --pale: #fff0e2;
+      --paper: #fffdfa;
+      --line: #eadfd5;
+      --white: #fff;
+      --green: #b95108;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    a { color: inherit; }
+    .wrap { width: min(1060px, calc(100% - 40px)); margin: 0 auto; }
+    header { border-bottom: 1px solid var(--line); background: rgba(251,252,248,.94); }
+    .nav { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { color: var(--blue-dark); font-size: 1.25rem; font-weight: 800; letter-spacing: -.04em; text-decoration: none; }
+    .brand span { color: var(--ink); }
+    nav { display: flex; align-items: center; gap: 24px; }
+    nav a { color: var(--muted); font-size: .94rem; text-decoration: none; }
+    nav a:hover { color: var(--blue); }
+    .button { display: inline-block; padding: 11px 17px; border: 0; border-radius: 8px; background: var(--blue); color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .button:hover { background: var(--blue-dark); }
+    .hero { padding: 82px 0 76px; background: linear-gradient(125deg, var(--pale), #fffdfa 65%); }
+    .hero-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 48px; align-items: center; }
+    .eyebrow { color: var(--blue-dark); font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 650px; margin: 0 0 18px; font-size: clamp(2.6rem, 6vw, 4.5rem); line-height: 1.04; letter-spacing: -.06em; }
+    .hero-copy { max-width: 580px; color: var(--muted); font-size: 1.13rem; }
+    .hero .button { margin-top: 9px; }
+    .hero-note { margin: 15px 0 0; color: var(--muted); font-size: .82rem; }
+    .certificate { position: relative; padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); box-shadow: 0 16px 40px rgba(35,25,15,.08); }
+    .certificate::after { position: absolute; top: 20px; right: 20px; display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: var(--pale); color: var(--blue-dark); content: "✓"; font-size: 1.25rem; font-weight: 800; }
+    .certificate .eyebrow { margin-bottom: 20px; }
+    .certificate h2 { margin-bottom: 2px; font-size: 1.4rem; }
+    .certificate p { margin-bottom: 20px; color: var(--muted); }
+    .cert-line { padding: 10px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+    .cert-line span { display: block; color: var(--muted); font-size: .77rem; }
+    section { padding: 68px 0; }
+    .section-heading { max-width: 620px; margin-bottom: 30px; }
+    .section-heading h2 { margin: 7px 0 8px; font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; letter-spacing: -.04em; }
+    .section-heading p { margin-bottom: 0; color: var(--muted); }
+    .steps, .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+    .step-num { display: grid; width: 34px; height: 34px; place-items: center; margin-bottom: 15px; border-radius: 50%; background: var(--pale); color: var(--blue-dark); font-weight: 800; }
+    .card h3 { margin-bottom: 6px; font-size: 1.05rem; }
+    .card p { margin-bottom: 0; color: var(--muted); font-size: .94rem; }
+    .flow-note { margin-top: 18px; padding: 14px 17px; border-left: 3px solid var(--blue); border-radius: 0 8px 8px 0; background: var(--pale); color: var(--ink); font-size: .91rem; }
+    .features { grid-template-columns: repeat(3, 1fr); }
+    .features .card { min-height: 145px; }
+    .feature-icon { display: grid; width: 38px; height: 38px; place-items: center; margin-bottom: 14px; border-radius: 10px; background: var(--pale); color: var(--blue-dark); font-size: 1.12rem; font-weight: 800; }
+    .verify-section { background: var(--pale); }
+    .verify-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 44px; align-items: start; }
+    .verify-grid .section-heading { margin: 0; }
+    .verify-card { padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+    label { display: block; margin-bottom: 6px; font-size: .9rem; font-weight: 700; }
+    input { width: 100%; margin-bottom: 15px; padding: 11px 12px; border: 1px solid #cbd9cf; border-radius: 7px; background: #fff; color: var(--ink); font: inherit; }
+    input:focus { outline: 2px solid #85c4a4; outline-offset: 1px; }
+    .scan-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 13px; }
+    .scan-button { display: inline-block; padding: 9px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+    .scan-button:hover { border-color: var(--blue); background: var(--pale); }
+    #phone-camera-input { display: none; }
+    .scanner-status { min-height: 1.5em; margin: 0 0 12px; color: var(--muted); font-size: .84rem; }
+    .camera-view { overflow: hidden; margin: 0 0 15px; border-radius: 10px; background: #171513; }
+    .camera-view video { display: block; width: 100%; max-height: 340px; object-fit: cover; }
+    .hint { margin: 0 0 14px; color: var(--muted); font-size: .82rem; }
+    .result { display: none; margin-top: 18px; padding: 17px; border: 1px solid #efc08e; border-radius: 9px; background: #fff8f0; }
+    .result.invalid { border-color: #e6b18f; background: #fff4eb; }
+    .result h3 { margin-bottom: 5px; color: var(--green); }
+    .result.invalid h3 { color: #8e3d13; }
+    .result p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .result small { display: block; margin-top: 10px; color: var(--muted); }
+    .tech { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .tech-item { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+    .tech-item strong { display: block; margin-bottom: 4px; font-size: .93rem; }
+    .tech-item span { color: var(--muted); font-size: .84rem; }
+    .scope-box { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 28px; border-radius: 14px; background: #171513; color: white; }
+    .scope-box h2 { margin-bottom: 7px; font-size: 1.45rem; }
+    .scope-box p { max-width: 690px; margin: 0; color: #e7e1dc; }
+    footer { padding: 22px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 15px; }
+    @media (max-width: 720px) {
+      .nav { padding: 14px 0; align-items: flex-start; }
+      nav { flex-wrap: wrap; justify-content: flex-end; gap: 10px 15px; }
+      .hero { padding: 58px 0; }
+      .hero-grid, .verify-grid { grid-template-columns: 1fr; gap: 28px; }
+      .steps, .features, .tech { grid-template-columns: 1fr; }
+      .scope-box { align-items: flex-start; flex-direction: column; }
+      .footer-inner { flex-direction: column; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#home">Cert<span>Chain</span> PQ</a>
+      <nav aria-label="Main navigation">
+        <a href="#workflow">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#issue">Issuer portal</a>
+        <a class="button" href="#verify">Verify a certificate</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">Secure · Verifiable · Future-ready</div>
+          <h1>Academic credentials, ready to be verified.</h1>
+          <p class="hero-copy">CertChain PQ explores how post-quantum signatures and blockchain records could help employers verify academic certificates over the long term.</p>
+          <a class="button" href="#verify">Try the verification demo</a>
+          <p class="hero-note">A student project prototype concept. This page does not perform real cryptographic verification.</p>
+        </div>
+        <aside class="certificate" aria-label="Example certificate record">
+          <div class="eyebrow">Certificate record · Demo</div>
+          <h2>Bachelor of Computer Science</h2>
+          <p>Issued by Northstar University</p>
+          <div class="cert-line"><span>Student</span>Alex Morgan</div>
+          <div class="cert-line"><span>Certificate ID</span>CC-2025-001</div>
+          <div class="cert-line"><span>Record status</span>Example record</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <div class="wrap">
+        <div class="section-heading">
+          <div class="eyebrow">Proposed workflow</div>
+          <h2>From university issue to employer check</h2>
+          <p>The project prototype links certificate issuance with a signed transaction and a verifiable record.</p>
+        </div>
+        <div class="steps">
+          <article class="card"><div class="step-num">1</div><h3>University creates</h3><p>Enter the student's certificate details.</p></article>
+          <article class="card"><div class="step-num">2</div><h3>ML-DSA signs</h3><p>Sign the certificate issuance data.</p></article>
+          <article class="card"><div class="step-num">3</div><h3>Record on chain</h3><p>Store the signed transaction in a blockchain.</p></article>
+          <article class="card"><div class="step-num">4</div><h3>Share a QR code</h3><p>Give the graduate a link to the record.</p></article>
+          <article class="card"><div class="step-num">5</div><h3>Employer checks</h3><p>Review certificate details and validity.</p></article>
+        </div>
+        <div class="flow-note">The proposed verifier checks the recorded details and signature without directly accessing the university's database.</div>
+      </div>
+    </section>
+
+    <section id="features" style="padding-top: 0">
+      <div class="wrap">
+        <div class="section-heading">
+          <div class="eyebrow">Prototype modules</div>
+          <h2>Designed around the verification journey</h2>
+        </div>
+        <div class="features">
+          <article class="card"><div class="feature-icon">01</div><h3>Certificate generation</h3><p>Create an academic certificate record for a student.</p></article>
+          <article class="card"><div class="feature-icon">02</div><h3>Digital signing</h3><p>Integrate ML-DSA to sign issuance transactions.</p></article>
+          <article class="card"><div class="feature-icon">03</div><h3>Blockchain storage</h3><p>Record and hash certificate transactions.</p></article>
+          <article class="card"><div class="feature-icon">04</div><h3>QR verification</h3><p>Use a QR code to open the certificate check.</p></article>
+          <article class="card"><div class="feature-icon">05</div><h3>Employer portal</h3><p>Give employers a straightforward verification page.</p></article>
+          <article class="card"><div class="feature-icon">06</div><h3>Performance study</h3><p>Measure ML-DSA and ECDSA performance for comparison.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="verify-section" id="verify">
+      <div class="wrap verify-grid">
+        <div class="section-heading">
+          <div class="eyebrow">Employer portal · Demo</div>
+          <h2>Check a certificate ID</h2>
+          <p>Enter an ID or scan its QR code to check the saved certificate, ML-DSA signature, and ledger record.</p>
+        </div>
+        <div class="verify-card">
+          <div class="scan-tools">
+            <button class="scan-button" id="start-camera" type="button">Scan with camera</button>
+            <button class="scan-button" id="phone-camera-button" type="button">Use phone camera</button>
+            <button class="scan-button" id="stop-camera" type="button" hidden>Stop camera</button>
+          </div>
+          <input id="phone-camera-input" type="file" accept="image/*" capture="environment" aria-label="Take a photo of a certificate QR code">
+          <p class="scanner-status" id="scanner-status" role="status" aria-live="polite">Allow camera access to scan a QR code, or enter the certificate ID below.</p>
+          <div class="camera-view" id="camera-view" hidden><video id="camera-video" autoplay muted playsinline></video></div>
+          <form id="verify-form">
+            <label for="certificate-id">Certificate ID</label>
+            <input id="certificate-id" name="certificate-id" placeholder="For example, CC-2025-001" autocomplete="off" required>
+            <p class="hint">Try seeded examples CC-2025-001 and CC-2025-002 after starting the backend.</p>
+            <button class="button" type="submit">Check certificate</button>
+          </form>
+          <div class="result" id="verify-result" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="issue">
+      <div class="wrap verify-grid">
+        <div class="section-heading">
+          <div class="eyebrow">University portal</div>
+          <h2>Issue a certificate</h2>
+          <p>Sign in as an issuer, enter the certificate details, and save a signed record to the local ledger.</p>
+          <p class="hint">Local demo sign-in: admin / 1234. Configure a new password before using this on a network.</p>
+        </div>
+        <div class="verify-card">
+          <form id="issue-form">
+            <label for="issuer-username">Issuer username</label>
+            <input id="issuer-username" autocomplete="username" value="admin" required>
+            <label for="issuer-password">Issuer password</label>
+            <input id="issuer-password" type="password" autocomplete="current-password" required>
+            <label for="student-name">Student name</label>
+            <input id="student-name" required maxlength="180">
+            <label for="qualification">Qualification</label>
+            <input id="qualification" placeholder="Bachelor of Computer Science" required maxlength="180">
+            <label for="issuer-name">University / issuer</label>
+            <input id="issuer-name" value="Northstar University" required maxlength="180">
+            <label for="issue-date">Issue date</label>
+            <input id="issue-date" type="date" required>
+            <button class="button" type="submit">Sign and issue certificate</button>
+          </form>
+          <div class="result" id="issue-result" role="status" aria-live="polite">
+            <h3 id="issue-result-title"></h3>
+            <p id="issue-result-text"></p>
+            <p><a id="issued-certificate-link" href="#" target="_blank" rel="noopener">Open verification page</a></p>
+            <img id="issued-qr" alt="QR code for this certificate" width="160" height="160" hidden>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="technology">
+      <div class="wrap">
+        <div class="section-heading">
+          <div class="eyebrow">Proposed technology</div>
+          <h2>Building blocks for the prototype</h2>
+          <p>The exact frameworks and database can be selected during implementation.</p>
+        </div>
+        <div class="tech">
+          <div class="tech-item"><strong>Backend</strong><span>Python · SQLite</span></div>
+          <div class="tech-item"><strong>Signatures</strong><span>ML-DSA-65 · FIPS 204</span></div>
+          <div class="tech-item"><strong>Ledger</strong><span>Hash-linked records · SHA-256</span></div>
+          <div class="tech-item"><strong>Data</strong><span>SQLite or MySQL</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding-top: 0">
+      <div class="wrap scope-box">
+        <div><h2>A focused academic prototype</h2><p>CertChain PQ will demonstrate certificate creation, signing, blockchain recording, and QR-supported verification. It is a project prototype and performance study, not a deployed service for all universities.</p></div>
+        <a class="button" href="#workflow">Explore the workflow</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner"><span><strong>CertChain PQ</strong> · Academic certificate verification concept</span><span>Static project demo</span></div>
+  </footer>
+  <script>
+    const certificateIdInput = document.getElementById('certificate-id');
+    const verifyResult = document.getElementById('verify-result');
+    const scannerStatus = document.getElementById('scanner-status');
+    const cameraVideo = document.getElementById('camera-video');
+    let cameraStream = null;
+    let scanTimer = null;
+    let qrDetector = null;
+
+    async function verifyCertificate(id) {
+      id = extractCertificateId(id);
+      certificateIdInput.value = id;
+      const result = verifyResult;
+      result.style.display = 'block';
+      result.classList.remove('invalid');
+      result.innerHTML = '<h3>Checking certificate…</h3><p>Looking up its signature and ledger record.</p>';
+      try {
+        const response = await fetch('/api/verify/' + encodeURIComponent(id), { headers: { 'Accept': 'application/json' } });
+        const data = await response.json();
+        if (!response.ok || !data.valid) {
+          result.classList.add('invalid');
+          result.innerHTML = '<h3>Certificate not verified</h3><p>' + (data.error || 'The signature or ledger record is invalid.') + '</p>';
+        } else {
+          const certificate = data.certificate;
+          result.innerHTML = '<h3>Certificate verified</h3><p><strong>' + escapeHtml(certificate.qualification) + '</strong><br>' + escapeHtml(certificate.student_name) + '<br>' + escapeHtml(certificate.issuer) + '<br>Issued: ' + escapeHtml(certificate.issue_date) + '</p><small>ML-DSA-65 signature valid · Ledger record valid · ID: ' + escapeHtml(data.certificate_id) + '</small>';
+        }
+      } catch (error) {
+        result.classList.add('invalid');
+        result.innerHTML = '<h3>Backend unavailable</h3><p>Start the CertChain backend with <code>python app.py</code>, then open this site at <code>http://127.0.0.1:8000</code>.</p>';
+      }
+      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+    }
+
+    function extractCertificateId(value) {
+      const text = String(value || '').trim();
+      const match = text.match(/CC-\d{4}-[A-F0-9]{6}/i);
+      return match ? match[0].toUpperCase() : text;
+    }
+
+    function stopCamera(message) {
+      if (scanTimer) clearTimeout(scanTimer);
+      scanTimer = null;
+      if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+      cameraVideo.srcObject = null;
+      document.getElementById('camera-view').hidden = true;
+      document.getElementById('stop-camera').hidden = true;
+      if (message) scannerStatus.textContent = message;
+    }
+    window.addEventListener('pagehide', () => stopCamera());
+
+    async function scanCameraFrame() {
+      if (!cameraStream || !qrDetector) return;
+      try {
+        const codes = await qrDetector.detect(cameraVideo);
+        if (codes.length) {
+          const id = extractCertificateId(codes[0].rawValue);
+          stopCamera('QR code scanned. Showing the certificate lookup result.');
+          verifyCertificate(id);
+          return;
+        }
+      } catch (error) {
+        stopCamera('Could not read a QR code from the camera. Try again or enter the ID manually.');
+        return;
+      }
+      if (cameraStream) scanTimer = setTimeout(scanCameraFrame, 250);
+    }
+
+    document.getElementById('verify-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      verifyCertificate(certificateIdInput.value);
+    });
+
+    document.getElementById('start-camera').addEventListener('click', async function () {
+      if (!('BarcodeDetector' in window)) {
+        scannerStatus.textContent = 'QR scanning is not supported by this browser. Use a QR-enabled browser or enter the certificate ID manually.';
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        scannerStatus.textContent = 'Camera access is unavailable here. Open this page on HTTPS or localhost, or use the phone camera option.';
+        return;
+      }
+      try {
+        qrDetector = new BarcodeDetector({ formats: ['qr_code'] });
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        cameraVideo.srcObject = cameraStream;
+        document.getElementById('camera-view').hidden = false;
+        document.getElementById('stop-camera').hidden = false;
+        scannerStatus.textContent = 'Point the camera at a certificate QR code.';
+        await cameraVideo.play();
+        scanCameraFrame();
+      } catch (error) {
+        stopCamera('Camera could not be started. Check camera permission, or enter the certificate ID manually.');
+      }
+    });
+
+    document.getElementById('stop-camera').addEventListener('click', () => stopCamera('Camera stopped. Enter an ID or start scanning again.'));
+    document.getElementById('phone-camera-button').addEventListener('click', () => document.getElementById('phone-camera-input').click());
+
+    document.getElementById('phone-camera-input').addEventListener('change', async function () {
+      const photo = this.files && this.files[0];
+      if (!photo) return;
+      if (!('BarcodeDetector' in window) || !window.createImageBitmap) {
+        scannerStatus.textContent = 'This browser cannot read a QR code from the photo. Try Scan with camera or enter the ID manually.';
+        this.value = '';
+        return;
+      }
+      try {
+        qrDetector = new BarcodeDetector({ formats: ['qr_code'] });
+        const bitmap = await createImageBitmap(photo);
+        const codes = await qrDetector.detect(bitmap);
+        bitmap.close();
+        if (codes.length) {
+          scannerStatus.textContent = 'QR code scanned from the photo.';
+          verifyCertificate(extractCertificateId(codes[0].rawValue));
+        } else {
+          scannerStatus.textContent = 'No QR code was found in that photo. Try again with the code centered and in focus.';
+        }
+      } catch (error) {
+        scannerStatus.textContent = 'Could not read that photo. Try again or enter the certificate ID manually.';
+      }
+      this.value = '';
+    });
+
+    document.getElementById('issue-date').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('issue-form').addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const result = document.getElementById('issue-result');
+      const title = document.getElementById('issue-result-title');
+      const message = document.getElementById('issue-result-text');
+      const qrImage = document.getElementById('issued-qr');
+      const link = document.getElementById('issued-certificate-link');
+      result.style.display = 'block';
+      result.classList.remove('invalid');
+      title.textContent = 'Issuing certificate…';
+      message.textContent = 'Signing and saving the certificate.';
+      qrImage.hidden = true;
+      const username = document.getElementById('issuer-username').value;
+      const password = document.getElementById('issuer-password').value;
+      const authorization = 'Basic ' + btoa(username + ':' + password);
+      const body = {
+        student_name: document.getElementById('student-name').value.trim(),
+        qualification: document.getElementById('qualification').value.trim(),
+        issuer: document.getElementById('issuer-name').value.trim(),
+        issue_date: document.getElementById('issue-date').value
+      };
+      try {
+        const response = await fetch('/api/certificates', {
+          method: 'POST',
+          headers: { 'Authorization': authorization, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not issue certificate.');
+        title.textContent = 'Certificate issued and signed';
+        message.textContent = data.certificate_id + ' · ML-DSA-65 · ' + data.transaction_hash;
+        link.href = data.verification_url;
+        link.textContent = 'Open verification page for ' + data.certificate_id;
+        qrImage.src = data.qr_url;
+        qrImage.hidden = false;
+        qrImage.onerror = () => { qrImage.hidden = true; message.textContent += ' (Install QR support to display a QR image.)'; };
+        this.reset();
+        document.getElementById('issuer-username').value = 'admin';
+        document.getElementById('issuer-name').value = 'Northstar University';
+        document.getElementById('issue-date').value = new Date().toISOString().slice(0, 10);
+      } catch (error) {
+        result.classList.add('invalid');
+        title.textContent = 'Certificate was not issued';
+        message.textContent = error.message.includes('Failed to fetch')
+          ? 'Backend unavailable. Start it with python app.py and open http://127.0.0.1:8000.'
+          : error.message;
+      }
+    });
+
+    const deepLink = new URLSearchParams(location.search).get('certificate_id')
+      || location.pathname.match(/\/verify\/(CC-\d{4}-[A-F0-9]{6})/i)?.[1];
+    if (deepLink) {
+      document.getElementById('verify').scrollIntoView();
+      verifyCertificate(deepLink);
+    }
+  </script>
+</body>
+</html>
